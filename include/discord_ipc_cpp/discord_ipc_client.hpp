@@ -8,6 +8,7 @@
 #ifndef DISCORD_IPC_CPP_INCLUDE_DISCORD_IPC_CPP_DISCORD_IPC_CLIENT_HPP_
 #define DISCORD_IPC_CPP_INCLUDE_DISCORD_IPC_CPP_DISCORD_IPC_CLIENT_HPP_
 
+#include <atomic>
 #include <thread>
 #include <string>
 #include <optional>
@@ -67,7 +68,8 @@ class DiscordIPCClient {
    *
    * \see recv_thread
    */
-  std::jthread _socket_recv_thread;
+  std::thread _socket_recv_thread;
+  std::atomic_bool _stop_recv_flag{false};
 
   /**
    * \brief Indicates successful authentication with Discord socket.
@@ -96,12 +98,10 @@ class DiscordIPCClient {
    * This function is wrapped by the thread \ref _socket_recv_thread to receive
    * incoming packets from the socket, ensuring the main thread is not blocked.
    * The longevity of the function is controlled by the variable
-   * \ref _stop_recv_thread, which is the boolean checker within the \c while
+   * \ref _stop_recv_flag, which is the boolean checker within the \c while
    * statement.
-   *
-   * \param stop_token Token to stop the receiver thread.
    */
-  void recv_thread(std::stop_token stop_token);
+  void recv_thread();
 
  protected:
  /**

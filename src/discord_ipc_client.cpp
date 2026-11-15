@@ -70,8 +70,8 @@ std::vector<char> DiscordIPCClient::encode_packet(
   return packet;
 }
 
-void DiscordIPCClient::recv_thread(std::stop_token stop_token) {
-  while (!stop_token.stop_requested()) {
+void DiscordIPCClient::recv_thread() {
+  while (!_stop_recv_flag.load()) {
     auto optional_payload = recv_packet();
 
     if (!optional_payload.has_value()) {
@@ -222,7 +222,8 @@ bool DiscordIPCClient::connect() {
     return false;
   }
 
-  _socket_recv_thread = std::jthread(
+  _stop_recv_flag = false;
+  _socket_recv_thread = std::thread(
     std::bind_front(&DiscordIPCClient::recv_thread, this));
 
   return true;
@@ -242,7 +243,7 @@ bool DiscordIPCClient::close(bool write_close) {
     });
   }
 
-  _socket_recv_thread.request_stop();
+  _stop_recv_flag = true;
 
   int res = _socket.close();
 
