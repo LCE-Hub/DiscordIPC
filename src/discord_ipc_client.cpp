@@ -168,7 +168,13 @@ Payload DiscordIPCClient::construct_presence_payload(
     };
 
     if (presence.has_value()) {
-      args.insert({ "activity", presence.value() });
+      RichPresence activity = presence.value();
+
+      if (!activity.application_id.has_value()) {
+        activity.application_id = _client_id;
+      }
+
+      args.insert({ "activity", activity });
     }
 
     Payload payload = {

@@ -37,7 +37,7 @@ JSON RichPresence::ActivityEmoji::to_json() const {
   });
 
   if (snowflake.has_value()) {
-    base["snowflake"] = JSON(snowflake.value());
+    base["id"] = JSON(snowflake.value());
   }
 
   if (animated.has_value()) {
