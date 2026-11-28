@@ -10,6 +10,7 @@
 
 #include <atomic>
 #include <thread>
+#include <memory>
 #include <string>
 #include <optional>
 #include <vector>
@@ -27,6 +28,10 @@
  * with other helpful classes neatly categorized.
  */
 namespace discord_ipc_cpp {
+#ifdef __ANDROID__
+class AndroidRpcTransport;
+#endif
+
 /**
  * \brief Represents a connection to Discord's IPC socket.
  *
@@ -60,6 +65,15 @@ class DiscordIPCClient {
    * \see discord_ipc_cpp::websockets::SocketClient
    */
   websockets::SocketClient _socket;
+#ifdef __ANDROID__
+  /**
+   * \brief Android Binder RPC transport.
+   *
+   * Android has no Discord IPC Unix socket. The Social SDK RPC service is
+   * reached through a JNI-backed Java bridge instead.
+   */
+  std::unique_ptr<AndroidRpcTransport> _android;
+#endif
   /**
    * \brief Handles incoming packets.
    *

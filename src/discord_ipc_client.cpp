@@ -30,6 +30,9 @@
 #include "include/internal_ipc_types.hpp"
 #include "include/utils.hpp"
 
+#ifdef __ANDROID__
+#include "include/android_rpc_client.hpp"
+#endif
 namespace discord_ipc_cpp {
 using discord_ipc_cpp::json::JSON;
 using discord_ipc_cpp::json::JSONObject;
@@ -112,7 +115,12 @@ void DiscordIPCClient::recv_thread() {
 DiscordIPCClient::DiscordIPCClient(const std::string& client_id)
 : _pid(current_process_id()),
 _client_id(client_id),
+#ifdef __ANDROID__
+_socket(""),
+_android(std::make_unique<AndroidRpcTransport>()),
+#else
 _socket(utils::find_discord_ipc_file()),
+#endif
 _successful_auth(false) {}
 
 DiscordIPCClient::~DiscordIPCClient() {
@@ -120,6 +128,22 @@ DiscordIPCClient::~DiscordIPCClient() {
 }
 
 bool DiscordIPCClient::send_packet(const Payload& payload) {
+#ifdef __ANDROID__
+  if (payload.opcode == Opcode::op_close) {
+    return true;
+  }
+
+  if (!_android) {
+    return false;
+  }
+
+  //neo: WHY DO I HAVE TO WAIT FOR READY GRRRR
+  if (payload.opcode != Opcode::op_handshake && !_android->is_ready()) {
+    return false;
+  }
+
+  return _android->send_frame(payload.payload.to_string());
+#else
   if (payload.opcode != Opcode::op_handshake &&
       payload.opcode != Opcode::op_close &&
       !_successful_auth) {
@@ -129,6 +153,7 @@ bool DiscordIPCClient::send_packet(const Payload& payload) {
   std::vector<char> packet = encode_packet(payload);
 
   return _socket.send_data(packet);
+#endif
 }
 
 std::optional<Payload> DiscordIPCClient::recv_packet() {
@@ -210,6 +235,10 @@ bool DiscordIPCClient::attempt_send_payload(
 }
 
 bool DiscordIPCClient::connect() {
+#ifdef __ANDROID__
+  //neo: service.connect(appId, version, callback) is handshake on Android, dont do other stuff.
+  return _android && _android->connect(_client_id);
+#else
   bool ret = _socket.connect();
 
   if (!ret) {
@@ -219,7 +248,7 @@ bool DiscordIPCClient::connect() {
   ret = send_packet({
     .opcode = Opcode::op_handshake,
     .payload = AuthorizationRequest {
-      .version = "1",
+      .version = 1,
       .client_id = _client_id
     }.to_json()
   });
@@ -233,13 +262,27 @@ bool DiscordIPCClient::connect() {
     std::bind_front(&DiscordIPCClient::recv_thread, this));
 
   return true;
+#endif
 }
 
 bool DiscordIPCClient::has_successful_auth() {
+#ifdef __ANDROID__
+  return _android && _android->is_ready();
+#else
   return _successful_auth;
+#endif
 }
 
 bool DiscordIPCClient::close(bool write_close) {
+#ifdef __ANDROID__
+  if (write_close) {
+    set_empty_presence();
+  }
+
+  bool res = _android ? _android->disconnect() : true;
+  _successful_auth = false;
+  return res;
+#else
   if (write_close) {
     set_empty_presence();
 
@@ -265,6 +308,7 @@ bool DiscordIPCClient::close(bool write_close) {
   }
 
   return res;
+#endif
 }
 
 bool DiscordIPCClient::set_presence(const ipc_types::RichPresence& presence) {

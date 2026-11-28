@@ -36,9 +36,9 @@ enum JoinReply {
  */
 struct AuthorizationRequest {
   /**
-   * \brief IPC socket API version.
+   * \brief IPC socket API version (numeric, eg 1).
    */
-  const std::string version;
+  const int version;
   /**
    * \brief ID of the application sending requests.
    */

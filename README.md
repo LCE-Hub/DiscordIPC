@@ -1,6 +1,6 @@
 # Discord IPC CPP
 
-C++ library for interfacing with Discord IPC socket. This is a fork of [TheMoonThatRises/discord_ipc_cpp](https://github.com/TheMoonThatRises/discord_ipc_cpp) made for the Project Radium ([Emerald Launcher v2](https://github.com/LCE-Hub/LCE-Emerald-Launcher)). This fork adds Windows support on top of the original Unix implementation. Because of the criteria for the parent project, this library is entirely self-contained, and does not include any external libraries.
+C++ library for interfacing with Discord IPC socket. This is a fork of [TheMoonThatRises/discord_ipc_cpp](https://github.com/TheMoonThatRises/discord_ipc_cpp) made for the Project Radium ([Emerald Launcher v2+](https://github.com/LCE-Hub/LCE-Emerald-Launcher)). This fork adds Windows support on top of the original Unix implementation. Because of the criteria for the parent project, this library is entirely self-contained, and does not include any external libraries.
 
 ## Documentation (for the original project)
 
@@ -82,3 +82,7 @@ Close the IPC connection:
 ```c++
 client.close();
 ```
+
+## Android
+
+Android support for DiscordIPC is **very hardcoded** to Emerald. lol.

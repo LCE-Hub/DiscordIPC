@@ -29,6 +29,10 @@ target_include_directories(discord_ipc_cpp
   PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
 
+if(ANDROID)
+  target_sources(discord_ipc_cpp PRIVATE src/android_rpc_jni.cpp)
+  target_link_libraries(discord_ipc_cpp PRIVATE log)
+endif()
 if(MSVC)
   target_compile_options(discord_ipc_cpp PRIVATE
     /W4
